@@ -14,7 +14,7 @@ app.use(bodyParser.json());
 // Gemini setup
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
-// Health check route (important for Render)
+// Health check route
 app.get("/", (req, res) => {
   res.send("✅ MediBot Backend is running...");
 });
@@ -25,7 +25,7 @@ app.post("/chat", async (req, res) => {
     const userMessage = req.body.message;
 
     if (!userMessage) {
-      return res.status(400).json({ error: "Message is required" });
+      return res.status(400).json({ reply: "Message is required" });
     }
 
     const model = genAI.getGenerativeModel({
@@ -45,13 +45,31 @@ User: ${userMessage}
 `;
 
     const result = await model.generateContent(prompt);
-    const response = result.response.text();
 
-    res.json({ reply: response });
+    const response = result.response;
+
+    // ✅ Safe extraction (no crash)
+    let text = "No response";
+
+    if (
+      response &&
+      response.candidates &&
+      response.candidates.length > 0 &&
+      response.candidates[0].content &&
+      response.candidates[0].content.parts &&
+      response.candidates[0].content.parts.length > 0
+    ) {
+      text = response.candidates[0].content.parts[0].text;
+    }
+
+    res.json({ reply: text });
 
   } catch (error) {
-    console.error("Error:", error);
-    res.status(500).json({ error: "Something went wrong" });
+    console.error("ERROR:", error);
+
+    res.status(500).json({
+      reply: "⚠️ Something went wrong. Please try again.",
+    });
   }
 });
 
