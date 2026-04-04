@@ -46,20 +46,22 @@ User: ${userMessage}
 
     const result = await model.generateContent(prompt);
 
-    const response = result.response;
-
-    // ✅ Safe extraction (no crash)
     let text = "No response";
 
-    if (
-      response &&
-      response.candidates &&
-      response.candidates.length > 0 &&
-      response.candidates[0].content &&
-      response.candidates[0].content.parts &&
-      response.candidates[0].content.parts.length > 0
-    ) {
-      text = response.candidates[0].content.parts[0].text;
+    try {
+      // ✅ New Gemini SDK (most common)
+      if (typeof result.response.text === "function") {
+        text = result.response.text();
+      } 
+      // ✅ Fallback for older structure
+      else if (
+        result.response?.candidates?.[0]?.content?.parts?.[0]?.text
+      ) {
+        text =
+          result.response.candidates[0].content.parts[0].text;
+      }
+    } catch (e) {
+      console.log("Extraction error:", e);
     }
 
     res.json({ reply: text });
